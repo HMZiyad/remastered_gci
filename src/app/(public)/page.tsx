@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import prisma from "@/lib/prisma";
-import { CarScrollHero } from "@/components/CarScrollHero";
+import { VideoHero } from "@/components/VideoHero";
+import { HeroTextSlideshow } from "@/components/HeroTextSlideshow";
+import { HomeShowcaseSections } from "@/components/HomeShowcaseSections";
 import { FeaturedCarousel, FeaturedVehicleItem } from "@/components/FeaturedCarousel";
 
 export const dynamic = "force-dynamic";
@@ -47,48 +49,66 @@ export default async function Home() {
 
   return (
     <div style={{ backgroundColor: "var(--stock-card-bg, #0b0c0f)", color: "#ffffff", minHeight: "100vh" }}>
-      {/* ===== APPLE-STYLE SCROLL-SCRUB HERO ===== */}
+      {/* ===== STILL FULL-VIEWPORT LOOPING VIDEO HERO WITH EDITORIAL SLIDESHOW ===== */}
       <div style={{ marginTop: "-80px" }}>
-        <CarScrollHero backgroundColor="#ea081c" />
+        <VideoHero
+          id="hero-video-section"
+          ariaLabel="Good Car Imports Showcase Video"
+          videoSrc="/videos/hero.mp4"
+          posterSrc="/videos/hero-poster.jpg"
+          showOverlay={false}
+        >
+          <HeroTextSlideshow />
+        </VideoHero>
       </div>
 
-      {/* ===== FEATURED INVENTORY (Seamless Linear Gradient Scroll) ===== */}
+      {/* ===== BRANDS, COMMITMENTS & PRE-ORDER PROCESS ===== */}
+      <HomeShowcaseSections />
+
+      {/* ===== FEATURED INVENTORY (Background Video + Dark Cinematic Scrim) ===== */}
       <section
+        id="featured-inventory-section"
         style={{
           position: "relative",
           marginTop: "-2px",
           padding: "110px 0 130px 0",
-          background:
-            "linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, #120204 7%, #3d0508 17%, #840b10 30%, #be0e16 44%, #d92023 52%, #be0e16 62%, #7a090e 76%, #3a0407 87%, #150204 94%, var(--stock-card-bg, #0b0c0f) 100%)",
+          backgroundColor: "#050505",
           color: "#ffffff",
           overflow: "hidden",
         }}
       >
-        {/* Ambient Top Blend Overlay: seamlessly absorbs bottom of Act 3 */}
-        <div
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster="/videos/gci_vid_4-poster.jpg"
+          aria-hidden="true"
+          tabIndex={-1}
           style={{
             position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: "220px",
-            background:
-              "linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 45%, transparent 100%)",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: "center",
+            transform: "scale(1.015)",
             pointerEvents: "none",
-            zIndex: 1,
+            zIndex: 0,
           }}
-        />
+        >
+          <source src="/videos/gci_vid_4.mp4" type="video/mp4" />
+        </video>
 
-        {/* Ambient Bottom Blend Overlay: seamlessly transitions into Footer */}
+        {/* Darkish Cinematic Gradient Scrim & Top/Bottom Blends */}
         <div
+          aria-hidden="true"
           style={{
             position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: "220px",
+            inset: 0,
             background:
-              "linear-gradient(0deg, var(--stock-card-bg, #0b0c0f) 0%, rgba(11, 12, 15, 0.7) 45%, transparent 100%)",
+              "linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(6, 7, 10, 0.68) 16%, rgba(10, 8, 10, 0.56) 50%, rgba(6, 7, 10, 0.74) 84%, #050505 100%), radial-gradient(ellipse at center, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.66) 100%)",
             pointerEvents: "none",
             zIndex: 1,
           }}
@@ -98,6 +118,20 @@ export default async function Home() {
           <FeaturedCarousel vehicles={featuredVehicles} />
         </div>
       </section>
+
+      {/* ===== SECOND VIDEO SECTION (Brand Statement & Action Buttons) ===== */}
+      <div style={{ marginTop: "-2px" }}>
+        <VideoHero
+          id="closing-video-section"
+          ariaLabel="Good Car Imports Call to Action"
+          videoSrc="/videos/hero2.mp4"
+          posterSrc="/videos/hero2-poster.jpg"
+          showOverlay={true}
+          headingAs="h2"
+          topFadeColor="#050505"
+          bottomFadeColor="#050505"
+        />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,355 @@
+.brandsSection {
+  position: relative;
+  width: 100%;
+  min-height: clamp(640px, 88vh, 920px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(76px, 8vw, 118px) 0;
+  background-color: #050505;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.brandsVideoBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.015);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.brandsVideoScrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      #050505 0%,
+      rgba(6, 7, 10, 0.72) 14%,
+      rgba(12, 8, 10, 0.56) 50%,
+      rgba(10, 6, 8, 0.72) 86%,
+      #0a0506 100%
+    ),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.64) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.brandsContent {
+  position: relative;
+  z-index: 2;
+}
+
+.sectionHeader {
+  max-width: 900px;
+  margin-bottom: clamp(32px, 4vw, 48px);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+
+.pillDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #25d366;
+  flex-shrink: 0;
+}
+
+.heading {
+  font-family: var(--font-headline, "Hanken Grotesk", sans-serif);
+  font-size: clamp(28px, 3.8vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px 0;
+  color: #ffffff;
+}
+
+.subtitle {
+  font-family: var(--font-body, "Inter", sans-serif);
+  font-size: clamp(14px, 1.4vw, 17px);
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.86);
+  margin: 0;
+  max-width: 680px;
+}
+
+.brandsGrid {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: clamp(10px, 1.1vw, 16px);
+  margin-bottom: clamp(44px, 5vw, 68px);
+}
+
+.brandCard {
+  aspect-ratio: 1 / 1;
+  background-color: rgba(255, 255, 255, 0.94);
+  border-radius: 18px;
+  padding: clamp(12px, 1.4vw, 20px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+
+.brandCard:hover {
+  transform: translateY(-6px) scale(1.04);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
+}
+
+.brandLogo {
+  max-width: 78%;
+  max-height: 62%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.brandName {
+  font-family: var(--font-headline, "Hanken Grotesk", sans-serif);
+  font-size: clamp(10px, 0.85vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #181c20;
+  text-align: center;
+}
+
+.commitmentsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.commitmentCard {
+  background-color: rgba(16, 16, 18, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: 20px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.commitmentCard:hover {
+  border-color: rgba(255, 255, 255, 0.48);
+  transform: translateY(-4px);
+}
+
+.commitmentTop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.commitmentIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.commitmentTitle {
+  font-family: var(--font-headline, "Hanken Grotesk", sans-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 3px 0;
+}
+
+.commitmentSubtitle {
+  font-size: 12px;
+  color: #ffb3ae;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.commitmentDesc {
+  font-family: var(--font-body, "Inter", sans-serif);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.84);
+  margin: 0;
+}
+
+/* ===== PRE-ORDER PROCESS SECTION ===== */
+.processSection {
+  position: relative;
+  width: 100%;
+  padding: clamp(72px, 8vw, 112px) 0;
+  background: linear-gradient(
+    180deg,
+    #0a0506 0%,
+    #0c0d11 45%,
+    rgba(0, 0, 0, 0.94) 100%
+  );
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.processHeaderRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: clamp(36px, 4.5vw, 52px);
+}
+
+.processCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 26px;
+  border-radius: 4px;
+  background-color: #bc001f;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(188, 0, 31, 0.35);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.processCta:hover {
+  transform: translateY(-2px);
+  background-color: #d90b2c;
+  box-shadow: 0 14px 34px rgba(188, 0, 31, 0.5);
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.stepCard {
+  position: relative;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.25s ease, transform 0.25s ease, background-color 0.25s ease;
+}
+
+.stepCard:hover {
+  border-color: rgba(230, 25, 46, 0.65);
+  transform: translateY(-4px);
+}
+
+.stepBadgeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stepNumber {
+  font-family: var(--font-headline, "Hanken Grotesk", sans-serif);
+  font-size: 36px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #e6192e;
+}
+
+.stepPill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background-color: rgba(230, 25, 46, 0.16);
+  border: 1px solid rgba(230, 25, 46, 0.35);
+  color: #ffb3ae;
+}
+
+.stepTitle {
+  font-family: var(--font-headline, "Hanken Grotesk", sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  margin: 0;
+}
+
+.stepDesc {
+  font-family: var(--font-body, "Inter", sans-serif);
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+  margin: 0;
+}
+
+@media (max-width: 1200px) {
+  .brandsGrid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .commitmentsGrid,
+  .stepsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .brandsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .commitmentsGrid,
+  .stepsGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
