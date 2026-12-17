@@ -41,7 +41,7 @@ export function VideoHero({
   showOverlay = true,
   headingAs = "h1",
   children,
-  topFadeColor = "rgba(0, 0, 0, 0.68)",
+  topFadeColor = "rgba(0, 0, 0, 0.32)",
   bottomFadeColor = "#050505",
   ctaInventoryHref = "/inventory",
   ctaContactHref = "/contact",
@@ -136,14 +136,14 @@ export function VideoHero({
         </video>
       )}
 
-      {/* Moody Darkish Cinematic Gradient Overlay */}
+      {/* Light Cinematic Gradient Overlay */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
           inset: 0,
           background:
-            "linear-gradient(180deg, rgba(6, 7, 10, 0.72) 0%, rgba(8, 9, 12, 0.48) 38%, rgba(8, 9, 12, 0.64) 74%, rgba(5, 5, 5, 0.96) 100%), radial-gradient(ellipse at center, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.68) 100%)",
+            "linear-gradient(180deg, rgba(6, 7, 10, 0.30) 0%, rgba(8, 9, 12, 0.14) 38%, rgba(8, 9, 12, 0.24) 74%, rgba(5, 5, 5, 0.82) 100%), radial-gradient(ellipse at center, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.28) 100%)",
           pointerEvents: "none",
           zIndex: 2,
         }}
@@ -173,7 +173,7 @@ export function VideoHero({
           left: 0,
           right: 0,
           height: "260px",
-          background: `linear-gradient(180deg, rgba(5, 5, 5, 0) 0%, rgba(5, 5, 5, 0.65) 55%, ${bottomFadeColor} 100%)`,
+          background: `linear-gradient(180deg, rgba(5, 5, 5, 0) 0%, rgba(5, 5, 5, 0.32) 60%, ${bottomFadeColor} 100%)`,
           pointerEvents: "none",
           zIndex: 3,
         }}

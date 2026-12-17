@@ -30,12 +30,12 @@
     linear-gradient(
       180deg,
       #050505 0%,
-      rgba(6, 7, 10, 0.72) 14%,
-      rgba(12, 8, 10, 0.56) 50%,
-      rgba(10, 6, 8, 0.72) 86%,
+      rgba(6, 7, 10, 0.32) 14%,
+      rgba(12, 8, 10, 0.18) 50%,
+      rgba(10, 6, 8, 0.34) 86%,
       #0a0506 100%
     ),
-    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.64) 100%);
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.26) 100%);
   pointer-events: none;
   z-index: 1;
 }

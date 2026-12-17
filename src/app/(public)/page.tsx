@@ -108,7 +108,7 @@ export default async function Home() {
             position: "absolute",
             inset: 0,
             background:
-              "linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(6, 7, 10, 0.68) 16%, rgba(10, 8, 10, 0.56) 50%, rgba(6, 7, 10, 0.74) 84%, #050505 100%), radial-gradient(ellipse at center, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.66) 100%)",
+              "linear-gradient(180deg, rgba(0, 0, 0, 0.90) 0%, rgba(6, 7, 10, 0.30) 16%, rgba(10, 8, 10, 0.18) 50%, rgba(6, 7, 10, 0.34) 84%, #050505 100%), radial-gradient(ellipse at center, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.28) 100%)",
             pointerEvents: "none",
             zIndex: 1,
           }}
