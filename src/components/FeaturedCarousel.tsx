@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { formatBDT } from "@/lib/utils";
 
@@ -23,6 +23,9 @@ interface FeaturedCarouselProps {
   vehicles: FeaturedVehicleItem[];
 }
 
+/** Continuous circular roll speed in pixels per second */
+const ROLL_SPEED_PX_PER_SEC = 72;
+
 function formatMileage(km: number | null | undefined) {
   if (km == null) return "N/A";
   if (km >= 1000) {
@@ -31,14 +34,30 @@ function formatMileage(km: number | null | undefined) {
   return `${km} KM`;
 }
 
-function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: number }) {
+function getLayoutConfig(width: number): { visibleCount: number; gap: number } {
+  if (width >= 1280) return { visibleCount: 4, gap: 24 };
+  if (width >= 1024) return { visibleCount: 3, gap: 24 };
+  if (width >= 640) return { visibleCount: 2, gap: 20 };
+  return { visibleCount: 1, gap: 16 };
+}
+
+function VehicleCard({
+  vehicle,
+  cardWidthStyle,
+}: {
+  vehicle: FeaturedVehicleItem;
+  cardWidthStyle: string;
+}) {
   const [imgError, setImgError] = useState(false);
 
-  // Normalize image URL
   const rawPhoto = vehicle.cover_photo;
   let imageSrc: string | null = null;
   if (rawPhoto && !imgError) {
-    if (rawPhoto.startsWith("http://") || rawPhoto.startsWith("https://") || rawPhoto.startsWith("/")) {
+    if (
+      rawPhoto.startsWith("http://") ||
+      rawPhoto.startsWith("https://") ||
+      rawPhoto.startsWith("/")
+    ) {
       imageSrc = rawPhoto;
     } else {
       imageSrc = `/uploads/${rawPhoto}`;
@@ -49,8 +68,8 @@ function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: 
 
   return (
     <div
-      className="featured-carousel-card gci-reveal"
-      data-reveal-delay={`${(index % 4) * 100}ms`}
+      className="featured-carousel-card"
+      style={{ flex: `0 0 ${cardWidthStyle}`, width: cardWidthStyle }}
     >
       <Link
         href={vehicleHref}
@@ -66,6 +85,7 @@ function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: 
           <img
             src={imageSrc}
             alt={vehicle.car_name}
+            draggable={false}
             onError={() => setImgError(true)}
             style={{
               width: "100%",
@@ -221,7 +241,10 @@ function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: 
                   fontWeight: 500,
                 }}
               >
-                <span className="material-symbols-outlined featured-card-spec-icon" style={{ fontSize: "16px" }}>
+                <span
+                  className="material-symbols-outlined featured-card-spec-icon"
+                  style={{ fontSize: "16px" }}
+                >
                   settings
                 </span>
                 {vehicle.engine_cc.toLocaleString()}cc
@@ -239,7 +262,10 @@ function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: 
                   fontWeight: 500,
                 }}
               >
-                <span className="material-symbols-outlined featured-card-spec-icon" style={{ fontSize: "16px" }}>
+                <span
+                  className="material-symbols-outlined featured-card-spec-icon"
+                  style={{ fontSize: "16px" }}
+                >
                   local_gas_station
                 </span>
                 {vehicle.fuel_type}
@@ -256,7 +282,10 @@ function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: 
                 fontWeight: 500,
               }}
             >
-              <span className="material-symbols-outlined featured-card-spec-icon" style={{ fontSize: "16px" }}>
+              <span
+                className="material-symbols-outlined featured-card-spec-icon"
+                style={{ fontSize: "16px" }}
+              >
                 speed
               </span>
               {formatMileage(vehicle.mileage_km)}
@@ -278,7 +307,10 @@ function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: 
           }}
         >
           <span>View Details</span>
-          <span className="material-symbols-outlined" style={{ fontSize: "18px", transition: "transform 0.2s ease" }}>
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: "18px", transition: "transform 0.2s ease" }}
+          >
             arrow_forward
           </span>
         </Link>
@@ -288,75 +320,155 @@ function VehicleCard({ vehicle, index }: { vehicle: FeaturedVehicleItem; index: 
 }
 
 export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
-  const checkScrollState = useCallback(() => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
+  const [layout, setLayout] = useState<{ visibleCount: number; gap: number }>({
+    visibleCount: 4,
+    gap: 24,
+  });
+  const [viewportWidth, setViewportWidth] = useState<number>(0);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
 
-    const atStart = el.scrollLeft <= 4;
-    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 6;
+  // Continuous animation refs (zero React re-renders per frame)
+  const offsetRef = useRef<number>(0);
+  const nudgeRemainingRef = useRef<number>(0);
+  const lastActiveRef = useRef<number>(0);
+  const touchStartXRef = useRef<number | null>(null);
 
-    setCanScrollLeft(!atStart);
-    setCanScrollRight(!atEnd);
+  const total = vehicles.length;
+  const { visibleCount, gap } = layout;
+  const shouldRotate = total > visibleCount;
 
-    // Calculate approximate active page/index
-    if (el.scrollWidth > el.clientWidth) {
-      const scrollFraction = el.scrollLeft / (el.scrollWidth - el.clientWidth);
-      const totalSteps = Math.max(1, vehicles.length - 1);
-      setActiveIndex(Math.round(scrollFraction * totalSteps));
-    } else {
-      setActiveIndex(0);
-    }
-  }, [vehicles.length]);
-
+  // Measure viewport width & responsive card count
   useEffect(() => {
-    checkScrollState();
-    const el = scrollContainerRef.current;
-    if (!el) return;
-
-    const onScroll = () => {
-      checkScrollState();
+    const updateMetrics = () => {
+      const next = getLayoutConfig(window.innerWidth);
+      setLayout((prev) =>
+        prev.visibleCount === next.visibleCount && prev.gap === next.gap ? prev : next
+      );
+      if (viewportRef.current) {
+        setViewportWidth(viewportRef.current.clientWidth);
+      }
     };
 
-    el.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", checkScrollState);
+    updateMetrics();
+    window.addEventListener("resize", updateMetrics);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && viewportRef.current) {
+      ro = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.contentRect.width > 0) {
+            setViewportWidth(entry.contentRect.width);
+          }
+        }
+      });
+      ro.observe(viewportRef.current);
+    }
 
     return () => {
-      el.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", checkScrollState);
+      window.removeEventListener("resize", updateMetrics);
+      ro?.disconnect();
     };
-  }, [checkScrollState]);
+  }, []);
 
-  const handleScroll = (direction: "left" | "right") => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
+  const cardWidthPx =
+    viewportWidth > 0 ? (viewportWidth - (visibleCount - 1) * gap) / visibleCount : 0;
+  const stepPx = cardWidthPx > 0 ? cardWidthPx + gap : 0;
+  const cycleWidthPx = stepPx * total;
 
-    const scrollAmount = el.clientWidth * 0.75;
-    const targetScroll =
-      direction === "left"
-        ? Math.max(0, el.scrollLeft - scrollAmount)
-        : Math.min(el.scrollWidth - el.clientWidth, el.scrollLeft + scrollAmount);
+  // Duplicate list for seamless continuous infinite circular roll
+  const renderVehicles = useMemo(() => {
+    if (!shouldRotate) return vehicles;
+    return [...vehicles, ...vehicles];
+  }, [vehicles, shouldRotate]);
 
-    el.scrollTo({
-      left: targetScroll,
-      behavior: "smooth",
-    });
+  // Non-stop 60fps circular billboard roll
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    if (!shouldRotate || cycleWidthPx <= 0) {
+      offsetRef.current = 0;
+      nudgeRemainingRef.current = 0;
+      track.style.transform = "translate3d(0, 0, 0)";
+      return;
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      // Clamp dt to avoid huge jumps when switching browser tabs
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
+      // Constant continuous roll + smooth ease for any manual arrow/dot nudge
+      let delta = ROLL_SPEED_PX_PER_SEC * dt;
+      if (Math.abs(nudgeRemainingRef.current) > 0.25) {
+        const easeStep = nudgeRemainingRef.current * Math.min(1, dt * 10);
+        delta += easeStep;
+        nudgeRemainingRef.current -= easeStep;
+      } else {
+        nudgeRemainingRef.current = 0;
+      }
+
+      // Wrap seamlessly in [0, cycleWidthPx)
+      let nextOffset = (offsetRef.current + delta) % cycleWidthPx;
+      if (nextOffset < 0) nextOffset += cycleWidthPx;
+      offsetRef.current = nextOffset;
+
+      track.style.transform = `translate3d(${-nextOffset.toFixed(2)}px, 0, 0)`;
+
+      // Update active dot indicator only when the leading card changes
+      if (stepPx > 0) {
+        const nextIdx = Math.floor((nextOffset + stepPx * 0.35) / stepPx) % total;
+        if (nextIdx !== lastActiveRef.current) {
+          lastActiveRef.current = nextIdx;
+          setActiveIndex(nextIdx);
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [shouldRotate, cycleWidthPx, stepPx, total]);
+
+  const handleStep = useCallback(
+    (direction: -1 | 1) => {
+      if (!shouldRotate || stepPx <= 0) return;
+      nudgeRemainingRef.current += direction * stepPx;
+    },
+    [shouldRotate, stepPx]
+  );
+
+  const jumpToIndex = useCallback(
+    (targetIdx: number) => {
+      if (!shouldRotate || stepPx <= 0 || cycleWidthPx <= 0) return;
+      const targetOffset = targetIdx * stepPx;
+      let diff = targetOffset - offsetRef.current;
+      // Pick shortest circular direction
+      if (diff > cycleWidthPx / 2) diff -= cycleWidthPx;
+      if (diff < -cycleWidthPx / 2) diff += cycleWidthPx;
+      nudgeRemainingRef.current = diff;
+    },
+    [shouldRotate, stepPx, cycleWidthPx]
+  );
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0].clientX;
   };
 
-  const scrollToCard = (index: number) => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
-    const cards = el.querySelectorAll(".featured-carousel-card");
-    if (cards[index]) {
-      (cards[index] as HTMLElement).scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "start",
-      });
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current !== null) {
+      const dx = e.changedTouches[0].clientX - touchStartXRef.current;
+      if (Math.abs(dx) > 40) {
+        handleStep(dx < 0 ? 1 : -1);
+      }
+      touchStartXRef.current = null;
     }
   };
 
@@ -368,8 +480,18 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
     );
   }
 
+  const cardWidthStyle =
+    cardWidthPx > 0
+      ? `${cardWidthPx}px`
+      : `calc((100% - ${(visibleCount - 1) * gap}px) / ${visibleCount})`;
+
   return (
-    <div className="featured-carousel-wrapper" style={{ position: "relative", width: "100%" }}>
+    <div
+      className="featured-carousel-wrapper"
+      style={{ position: "relative", width: "100%" }}
+      aria-roledescription={shouldRotate ? "carousel" : undefined}
+      aria-label="Featured Inventory Showcase"
+    >
       {/* Header with Title, Badge, Controls & View All */}
       <div
         className="gci-reveal"
@@ -387,10 +509,10 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "6px",
-              padding: "4px 12px",
+              gap: "8px",
+              padding: "5px 13px",
               borderRadius: "9999px",
-              backgroundColor: "rgba(255, 255, 255, 0.15)",
+              backgroundColor: "rgba(255, 255, 255, 0.14)",
               border: "1px solid rgba(255, 255, 255, 0.25)",
               fontSize: "11px",
               fontWeight: 700,
@@ -401,7 +523,13 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
               backdropFilter: "blur(6px)",
             }}
           >
-            <span>AUCTION GRADED IMPORTS</span>
+            {shouldRotate && <span aria-hidden="true" className="billboard-live-dot" />}
+            <span>
+              AUCTION GRADED IMPORTS
+              {shouldRotate
+                ? ` • ${String(activeIndex + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`
+                : ""}
+            </span>
           </div>
           <h2
             className="text-headline-lg"
@@ -419,65 +547,62 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
           </p>
         </div>
 
-        {/* Action Controls: Prev / Next Buttons + View All Button */}
+        {/* Action Controls: Circular Prev / Next Buttons + View All Button */}
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          {/* Slider Arrow Controls */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              backgroundColor: "rgba(255, 255, 255, 0.12)",
-              padding: "4px",
-              borderRadius: "9999px",
-              border: "1px solid rgba(255, 255, 255, 0.22)",
-              backdropFilter: "blur(8px)",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => handleScroll("left")}
-              disabled={!canScrollLeft}
-              aria-label="Previous featured cars"
-              className="featured-arrow-btn"
+          {shouldRotate && (
+            <div
               style={{
-                width: "38px",
-                height: "38px",
-                borderRadius: "50%",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
-                cursor: canScrollLeft ? "pointer" : "default",
-                opacity: canScrollLeft ? 1 : 0.35,
+                gap: "8px",
+                backgroundColor: "rgba(255, 255, 255, 0.12)",
+                padding: "4px",
+                borderRadius: "9999px",
+                border: "1px solid rgba(255, 255, 255, 0.22)",
+                backdropFilter: "blur(8px)",
               }}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
-                chevron_left
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleStep(-1)}
+                aria-label="Roll backward"
+                className="featured-arrow-btn"
+                style={{
+                  width: "38px",
+                  height: "38px",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
+                  chevron_left
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handleScroll("right")}
-              disabled={!canScrollRight}
-              aria-label="Next featured cars"
-              className="featured-arrow-btn"
-              style={{
-                width: "38px",
-                height: "38px",
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: canScrollRight ? "pointer" : "default",
-                opacity: canScrollRight ? 1 : 0.35,
-              }}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
-                chevron_right
-              </span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => handleStep(1)}
+                aria-label="Roll forward"
+                className="featured-arrow-btn"
+                style={{
+                  width: "38px",
+                  height: "38px",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
+                  chevron_right
+                </span>
+              </button>
+            </div>
+          )}
 
           <Link
             href="/inventory"
@@ -506,72 +631,77 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
         </div>
       </div>
 
-      {/* Carousel Track Container */}
+      {/* Continuous Circular Billboard Viewport */}
       <div
-        ref={scrollContainerRef}
-        className="featured-carousel-track"
+        ref={viewportRef}
+        className="featured-billboard-viewport"
+        onTouchStart={shouldRotate ? handleTouchStart : undefined}
+        onTouchEnd={shouldRotate ? handleTouchEnd : undefined}
         style={{
-          display: "flex",
-          overflowX: "auto",
-          scrollSnapType: "x mandatory",
-          scrollBehavior: "smooth",
-          gap: "var(--featured-gap, 24px)",
-          paddingBottom: "16px",
-          paddingTop: "6px",
-          paddingLeft: "2px",
-          paddingRight: "2px",
-          scrollbarWidth: "none",
-          msOverflowStyle: "none",
-          WebkitOverflowScrolling: "touch",
+          width: "100%",
+          overflow: "hidden",
+          paddingTop: "8px",
+          paddingBottom: "2px",
+          marginTop: "-8px",
         }}
       >
-        {vehicles.map((v, index) => (
-          <VehicleCard key={v.id} vehicle={v} index={index} />
-        ))}
+        <div
+          ref={trackRef}
+          className="featured-carousel-track"
+          style={{
+            display: "flex",
+            width: "max-content",
+            gap: `${gap}px`,
+            willChange: shouldRotate ? "transform" : "auto",
+          }}
+        >
+          {renderVehicles.map((v, idx) => (
+            <VehicleCard
+              key={`${v.id}-${idx}`}
+              vehicle={v}
+              cardWidthStyle={cardWidthStyle}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* Pagination Dots (visible if more vehicles than fit in one view) */}
-      {vehicles.length > 3 && (
+      {/* Circular Position Indicator Dots (only when rolling) */}
+      {shouldRotate && (
         <div
           style={{
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
             gap: "8px",
-            marginTop: "20px",
+            marginTop: "18px",
           }}
+          role="tablist"
+          aria-label="Featured vehicles position"
         >
-          {vehicles.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => scrollToCard(idx)}
-              aria-label={`Jump to featured vehicle ${idx + 1}`}
-              style={{
-                width: activeIndex === idx ? "24px" : "8px",
-                height: "8px",
-                borderRadius: "9999px",
-                backgroundColor: activeIndex === idx ? "#ffffff" : "rgba(255, 255, 255, 0.35)",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-                transition: "all 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
-            />
-          ))}
+          {vehicles.map((v, idx) => {
+            const isActive = activeIndex === idx;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => jumpToIndex(idx)}
+                aria-label={`Jump to ${v.car_name}`}
+                className={`billboard-dot ${isActive ? "active" : ""}`}
+              />
+            );
+          })}
         </div>
       )}
 
-      {/* Embedded CSS for Theme (Light vs Dark) & Responsive Carousel */}
+      {/* Embedded CSS for Theme (Light vs Dark) & Billboard Styling */}
       <style jsx global>{`
-        /* ------------------------------------------------------------
-           THEME TOKENS FOR FEATURED CARDS
-           ------------------------------------------------------------ */
         :root {
           --feat-card-bg: #ffffff;
           --feat-card-border: rgba(255, 255, 255, 0.9);
-          --feat-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
-          --feat-card-shadow-hover: 0 24px 50px rgba(0, 0, 0, 0.28);
+          --feat-card-shadow: none;
+          --feat-card-shadow-hover: none;
           --feat-card-title: #181c20;
           --feat-card-subtitle: #6b7280;
           --feat-card-price: #ea081c;
@@ -589,8 +719,8 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
         [data-theme="dark"] {
           --feat-card-bg: #121417;
           --feat-card-border: rgba(255, 255, 255, 0.12);
-          --feat-card-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
-          --feat-card-shadow-hover: 0 26px 54px rgba(0, 0, 0, 0.85);
+          --feat-card-shadow: none;
+          --feat-card-shadow-hover: none;
           --feat-card-title: #ffffff;
           --feat-card-subtitle: #9ca3af;
           --feat-card-price: #ff4d5e;
@@ -605,18 +735,7 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
           --feat-arrow-border: rgba(255, 255, 255, 0.16);
         }
 
-        /* Hide scrollbars for carousel track */
-        .featured-carousel-track::-webkit-scrollbar {
-          display: none;
-        }
-
-        /* Default: 4 cards visible on screens >= 1280px */
-        .featured-carousel-track {
-          --featured-gap: 24px;
-        }
-
         .featured-carousel-card {
-          flex: 0 0 calc((100% - (3 * 24px)) / 4);
           min-width: 0;
           box-sizing: border-box;
           display: flex;
@@ -626,39 +745,51 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
           box-shadow: var(--feat-card-shadow);
           border-radius: 18px;
           overflow: hidden;
-          scroll-snap-align: start;
           position: relative;
           transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.25s ease;
         }
 
-        /* 3 cards visible on medium-large screens (1024px to 1279px) */
-        @media (max-width: 1279px) {
-          .featured-carousel-card {
-            flex: 0 0 calc((100% - (2 * 24px)) / 3);
+        .billboard-live-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background-color: #25d366;
+          box-shadow: 0 0 8px rgba(37, 211, 102, 0.9);
+          animation: billboardPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes billboardPulse {
+          0%,
+          100% {
+            opacity: 1;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 0.45;
+            transform: scale(0.85);
           }
         }
 
-        /* 2 cards visible on tablet screens (640px to 1023px) */
-        @media (max-width: 1023px) {
-          .featured-carousel-track {
-            --featured-gap: 20px;
-          }
-          .featured-carousel-card {
-            flex: 0 0 calc((100% - 20px) / 2);
-          }
+        .billboard-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 9999px;
+          background-color: rgba(255, 255, 255, 0.32);
+          border: none;
+          cursor: pointer;
+          padding: 0;
+          transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
         }
 
-        /* 1.15 cards visible on mobile screens (< 640px) so the next card peeks */
-        @media (max-width: 639px) {
-          .featured-carousel-track {
-            --featured-gap: 14px;
-          }
-          .featured-carousel-card {
-            flex: 0 0 84%;
-          }
+        .billboard-dot:hover {
+          background-color: rgba(255, 255, 255, 0.65);
         }
 
-        /* Elements inside card adapting smoothly to theme */
+        .billboard-dot.active {
+          width: 28px;
+          background: linear-gradient(90deg, #e6192e 0%, #ffffff 100%);
+        }
+
         .featured-card-title {
           color: var(--feat-card-title);
           transition: color 0.3s ease;
@@ -699,10 +830,10 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
           color: var(--feat-arrow-color);
           border: 1px solid var(--feat-arrow-border);
           box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-          transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, transform 0.2s ease, opacity 0.2s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
         }
 
-        .featured-arrow-btn:hover:not(:disabled) {
+        .featured-arrow-btn:hover {
           transform: scale(1.06);
         }
 
@@ -711,7 +842,6 @@ export function FeaturedCarousel({ vehicles }: FeaturedCarouselProps) {
           transition: color 0.2s ease, transform 0.2s ease;
         }
 
-        /* Hover elevation and micro-interactions */
         .featured-carousel-card:hover {
           transform: translateY(-6px);
           box-shadow: var(--feat-card-shadow-hover) !important;
